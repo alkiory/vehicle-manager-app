@@ -59,3 +59,33 @@ fun maintenanceCostToCents(cost: String): Long? {
 
 fun odometerAfterMaintenance(currentOdometerKm: Long, serviceOdometerKm: Long): Long =
     maxOf(currentOdometerKm, serviceOdometerKm)
+
+/**
+ * Lower odometer bound for a service saved at [timestampMs].
+ *
+ * The bound is the odometer of the latest record before that date, so an old
+ * service can be entered without comparing it to newer services. The vehicle's
+ * current odometer is a reading of today, so it only bounds entries dated today
+ * or later; a past date is bounded by its previous record only.
+ */
+fun previousOdometerBound(
+    records: List<com.example.vehiclemanager.core.domain.MaintenanceRecord>,
+    timestampMs: Long,
+    excludeRecordId: Long = 0L,
+    currentVehicleOdometerKm: Long? = null,
+    nowMs: Long = System.currentTimeMillis(),
+): Long? {
+    val others = records.filter { it.id != excludeRecordId }
+    val maxBeforeDate = others
+        .filter { it.timestampMs <= timestampMs }
+        .maxOfOrNull { it.odometerKm }
+    val hasLaterRecord = others.any { it.timestampMs > timestampMs }
+    if (hasLaterRecord) return maxBeforeDate
+
+    val zone = java.time.ZoneId.systemDefault()
+    val chosenDate = java.time.Instant.ofEpochMilli(timestampMs).atZone(zone).toLocalDate()
+    val today = java.time.Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+    if (chosenDate.isBefore(today)) return maxBeforeDate
+
+    return listOfNotNull(maxBeforeDate, currentVehicleOdometerKm).maxOrNull()
+}

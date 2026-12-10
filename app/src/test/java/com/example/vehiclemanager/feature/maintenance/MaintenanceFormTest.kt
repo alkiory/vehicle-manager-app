@@ -1,8 +1,10 @@
 package com.example.vehiclemanager.feature.maintenance
 
 import com.example.vehiclemanager.core.domain.MaintenanceCategory
+import com.example.vehiclemanager.core.domain.MaintenanceRecord
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -63,4 +65,77 @@ class MaintenanceFormTest {
         assertEquals(null, maintenanceCostToCents("not-a-cost"))
         assertEquals(null, maintenanceCostToCents("-1.00"))
     }
+
+    @Test
+    fun aPastDateIsNotBoundedByTheCurrentOdometer() {
+        val now = epoch("2026-12-10")
+        val august = epoch("2026-08-10")
+
+        assertNull(previousOdometerBound(emptyList(), august, currentVehicleOdometerKm = 315_910, nowMs = now))
+        assertNull(previousOdometerBound(emptyList(), august, currentVehicleOdometerKm = 300_000, nowMs = now))
+    }
+
+    @Test
+    fun aPastDateUsesTheRecordBeforeIt() {
+        val now = epoch("2026-12-10")
+        val august = epoch("2026-08-10")
+        val records = listOf(
+            record(id = 1, odometerKm = 290_000, timestampMs = epoch("2026-03-01")),
+            record(id = 2, odometerKm = 310_000, timestampMs = epoch("2026-10-01")),
+        )
+
+        assertEquals(
+            290_000L,
+            previousOdometerBound(records, august, currentVehicleOdometerKm = 315_910, nowMs = now),
+        )
+    }
+
+    @Test
+    fun theEditedRecordIsExcludedFromTheBound() {
+        val now = epoch("2026-12-10")
+        val target = record(id = 5, odometerKm = 310_000, timestampMs = epoch("2026-08-10"))
+        val records = listOf(
+            record(id = 1, odometerKm = 290_000, timestampMs = epoch("2026-03-01")),
+            target,
+        )
+
+        assertEquals(
+            290_000L,
+            previousOdometerBound(
+                records,
+                target.timestampMs,
+                excludeRecordId = 5,
+                currentVehicleOdometerKm = 315_910,
+                nowMs = now,
+            ),
+        )
+    }
+
+    @Test
+    fun todayStillMovesForward() {
+        val now = epoch("2026-12-10")
+
+        assertEquals(
+            315_910L,
+            previousOdometerBound(emptyList(), now, currentVehicleOdometerKm = 315_910, nowMs = now),
+        )
+    }
+
+    private fun record(id: Long, odometerKm: Long, timestampMs: Long) = MaintenanceRecord(
+        id = id,
+        vehicleId = 1,
+        title = "Service",
+        category = MaintenanceCategory.OTHER,
+        costCents = 1_000,
+        odometerKm = odometerKm,
+        timestampMs = timestampMs,
+        notes = null,
+        performedBy = null,
+    )
+
+    private fun epoch(date: String): Long = java.time.LocalDate.parse(date)
+        .atTime(12, 0)
+        .atZone(java.time.ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
 }

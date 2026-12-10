@@ -53,6 +53,7 @@ import java.util.Date
 fun MaintenanceHistoryScreen(
     onAddMaintenance: () -> Unit = {},
     onOpenEdit: (Long) -> Unit = {},
+    onOpenReminders: () -> Unit = {},
     viewModel: MaintenanceHistoryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -61,6 +62,9 @@ fun MaintenanceHistoryScreen(
         topBar = {
             VehicleManagerAppBar(
                 title = uiState.activeVehicle?.name?.let { "$it · Historial de mantenimiento" } ?: "Historial de mantenimiento",
+                actions = {
+                    TextButton(onClick = onOpenReminders) { Text(text = "Recordatorios") }
+                },
             )
         },
         floatingActionButton = {

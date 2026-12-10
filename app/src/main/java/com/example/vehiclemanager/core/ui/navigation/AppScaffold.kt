@@ -52,8 +52,10 @@ import com.example.vehiclemanager.feature.dashboard.DashboardScreen
 import com.example.vehiclemanager.feature.fuel.AddFuelScreen
 import com.example.vehiclemanager.feature.fuel.FuelDetailScreen
 import com.example.vehiclemanager.feature.fuel.FuelHistoryScreen
+import com.example.vehiclemanager.feature.maintenance.AddEditReminderScreen
 import com.example.vehiclemanager.feature.maintenance.AddMaintenanceScreen
 import com.example.vehiclemanager.feature.maintenance.MaintenanceHistoryScreen
+import com.example.vehiclemanager.feature.maintenance.RemindersScreen
 import com.example.vehiclemanager.feature.settings.SettingsScreen
 import com.example.vehiclemanager.feature.statistics.StatisticsScreen
 import com.example.vehiclemanager.feature.vehicles.AddEditVehicleScreen
@@ -404,10 +406,21 @@ private fun AppNavHost(
             MaintenanceHistoryScreen(
                 onAddMaintenance = { navController.navigate(AddEditMaintenanceRoute()) },
                 onOpenEdit = { recordId -> navController.navigate(AddEditMaintenanceRoute(recordId)) },
+                onOpenReminders = { navController.navigate(RemindersRoute) },
             )
         }
         composable<AddEditMaintenanceRoute> {
             AddMaintenanceScreen(onNavigateBack = { navController.popBackStack() })
+        }
+        composable<RemindersRoute> {
+            RemindersScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onAddReminder = { navController.navigate(AddEditReminderRoute()) },
+                onOpenEdit = { reminderId -> navController.navigate(AddEditReminderRoute(reminderId)) },
+            )
+        }
+        composable<AddEditReminderRoute> {
+            AddEditReminderScreen(onNavigateBack = { navController.popBackStack() })
         }
         composable<StatsRoute> { StatisticsScreen() }
         composable<SettingsRoute> { SettingsScreen() }

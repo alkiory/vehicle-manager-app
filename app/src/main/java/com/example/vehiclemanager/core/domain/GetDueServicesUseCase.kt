@@ -37,6 +37,7 @@ class GetDueServicesUseCase @Inject constructor(
                     dueDateMs = calculateNextDueDate(schedule, currentOdometer),
                     dueOdometer = calculateNextDueOdometer(schedule, currentOdometer),
                     status = determineServiceStatus(schedule, currentOdometer),
+                    hasDateInterval = schedule.intervalMonths != null,
                 )
             }.sortedWith(
                 compareBy<DueServiceNotification> { it.status }
@@ -105,6 +106,8 @@ data class DueServiceNotification(
     val dueDateMs: Long,
     val dueOdometer: Long,
     val status: ServiceStatus,
+    /** False for reminders that only use a km interval; their [dueDateMs] is a placeholder. */
+    val hasDateInterval: Boolean = true,
 )
 
 /**

@@ -35,6 +35,14 @@ data class AddEditMaintenanceRoute(
 )
 
 @Serializable
+data object RemindersRoute
+
+@Serializable
+data class AddEditReminderRoute(
+    val reminderId: Long? = null,
+)
+
+@Serializable
 data object StatsRoute
 
 @Serializable

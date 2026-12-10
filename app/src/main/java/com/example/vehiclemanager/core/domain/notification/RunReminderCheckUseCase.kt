@@ -83,7 +83,7 @@ class RunReminderCheckUseCase @Inject constructor(
                 lastNotifiedDueOdometer = targetDueOdometer,
             )
 
-            val dueInfoText = buildDueInfoText(service.dueDateMs, service.dueOdometer)
+            val dueInfoText = buildDueInfoText(service.dueDateMs, service.dueOdometer, service.hasDateInterval)
             var isNotified = false
             val resultReason: String
 
@@ -232,21 +232,22 @@ class RunReminderCheckUseCase @Inject constructor(
         }
     }
 
-    private fun buildDueInfoText(dueDateMs: Long, dueOdometer: Long): String {
+    private fun buildDueInfoText(dueDateMs: Long, dueOdometer: Long, hasDateInterval: Boolean): String {
         val now = System.currentTimeMillis()
         val daysUntil = (dueDateMs - now) / (24 * 60 * 60 * 1000)
-        return buildString {
-            if (daysUntil < 0) {
-                append("Vencido hace ${-daysUntil} days")
-            } else if (daysUntil == 0L) {
-                append("Vence hoy")
-            } else {
-                append("Vence en $daysUntil días")
+        val parts = buildList {
+            if (hasDateInterval) {
+                add(
+                    when {
+                        daysUntil < 0 -> "Vencido hace ${-daysUntil} días"
+                        daysUntil == 0L -> "Vence hoy"
+                        else -> "Vence en $daysUntil días"
+                    },
+                )
             }
-            if (dueOdometer > 0) {
-                append(" (${dueOdometer} km)")
-            }
+            if (dueOdometer > 0) add("${dueOdometer} km")
         }
+        return parts.joinToString(" · ").ifEmpty { "Sin fecha ni km" }
     }
 
     companion object {
