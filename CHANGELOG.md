@@ -8,6 +8,12 @@ y este proyecto se adhiere a [Control de Versiones Semántico](https://semver.or
 ## [No publicado]
 
 ### Añadido
+
+### Corregido
+
+## [0.5.2] - 2026-12-10
+
+### Añadido
 - Gestión de recordatorios de mantenimiento: crear, editar y eliminar avisos con intervalo en kilómetros y en meses, y con el último servicio registrado.
 - Entrada "Recordatorios" en la pantalla de Servicios, con el próximo aviso calculado y marcado en rojo cuando está vencido.
 - Eliminación de vehículos desde la lista, con confirmación que detalla el historial que se eliminará en cascada (repostajes, servicios y recordatorios).
@@ -17,6 +23,7 @@ y este proyecto se adhiere a [Control de Versiones Semántico](https://semver.or
 - Los repostajes y servicios con fecha pasada se validan contra los registros cronológicamente anterior y siguiente, en lugar del odómetro actual del vehículo. Un registro histórico nunca reduce el odómetro actual.
 - Los campos decimales de combustible y mantenimiento aceptan coma decimal española (`1,475`, `6,7`) además del punto decimal.
 - El informe de «Comprobar ahora» ya no muestra una fecha falsa en los recordatorios que solo usan kilómetros.
+- Al guardar un servicio, el recordatorio del mismo título actualiza su último servicio (km y fecha) y reinicia la etapa notificada, manteniendo el recordatorio sincronizado.
 
 ## [0.3.2] - 2026-03-09
 
