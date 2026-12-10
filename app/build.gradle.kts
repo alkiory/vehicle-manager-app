@@ -155,6 +155,7 @@ tasks.register("bumpVersion") {
 
 // Creates and pushes a git tag for the current version, triggering the GitHub Actions release workflow.
 tasks.register("releaseTag") {
+    notCompatibleWithConfigurationCache("Runs git commands")
     group = "release"
     description = "Tags the current commit with version.properties versionName and pushes it to origin"
     doLast {
