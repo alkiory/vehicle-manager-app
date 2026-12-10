@@ -7,6 +7,8 @@ import com.example.vehiclemanager.core.domain.ActiveVehicleRepository
 import com.example.vehiclemanager.core.domain.MaintenanceCategory
 import com.example.vehiclemanager.core.domain.MaintenanceRecord
 import com.example.vehiclemanager.core.domain.MaintenanceRecordRepository
+import com.example.vehiclemanager.core.domain.MaintenanceSchedule
+import com.example.vehiclemanager.core.domain.MaintenanceScheduleRepository
 import com.example.vehiclemanager.core.domain.Vehicle
 import com.example.vehiclemanager.core.domain.chronologicalOdometerNeighbors
 import com.example.vehiclemanager.core.domain.VehicleRepository
@@ -33,6 +35,7 @@ class AddMaintenanceViewModel @Inject constructor(
     private val activeVehicleRepository: ActiveVehicleRepository,
     private val maintenanceRecordRepository: MaintenanceRecordRepository,
     private val vehicleRepository: VehicleRepository,
+    private val maintenanceScheduleRepository: MaintenanceScheduleRepository? = null,
     private val formDirtyStateHolder: FormDirtyStateHolder,
     private val navigationGuard: NavigationGuard,
     savedStateHandle: SavedStateHandle,
@@ -170,6 +173,7 @@ class AddMaintenanceViewModel @Inject constructor(
                         activeVehicle.copy(primaryOdometerKm = serviceOdometerKm),
                     )
                 }
+                syncMatchingReminders(activeVehicle.id, record)
             }.onSuccess {
                 resetForm()
                 _uiState.update { it.copy(isSaving = false, saveCompleted = true) }
@@ -180,6 +184,28 @@ class AddMaintenanceViewModel @Inject constructor(
                 }
                 onFailure?.invoke()
             }
+        }
+    }
+
+    private suspend fun syncMatchingReminders(vehicleId: Long, record: MaintenanceRecord) {
+        val repository = maintenanceScheduleRepository ?: return
+        runCatching {
+            val schedules = repository.observeSchedules(vehicleId).first()
+            schedules
+                .filter { it.serviceTitle.trim().equals(record.title.trim(), ignoreCase = true) }
+                .forEach { schedule ->
+                    // Only advance the baseline: an older edit must not regress it.
+                    val currentKm = schedule.lastPerformedKm ?: 0L
+                    val currentDate = schedule.lastPerformedDateMs ?: 0L
+                    if (record.odometerKm >= currentKm && record.timestampMs >= currentDate) {
+                        repository.updateSchedule(
+                            schedule.copy(
+                                lastPerformedKm = record.odometerKm,
+                                lastPerformedDateMs = record.timestampMs,
+                            ),
+                        )
+                    }
+                }
         }
     }
 

@@ -6,6 +6,8 @@ import com.example.vehiclemanager.core.domain.FuelType
 import com.example.vehiclemanager.core.domain.MaintenanceCategory
 import com.example.vehiclemanager.core.domain.MaintenanceRecord
 import com.example.vehiclemanager.core.domain.MaintenanceRecordRepository
+import com.example.vehiclemanager.core.domain.MaintenanceSchedule
+import com.example.vehiclemanager.core.domain.MaintenanceScheduleRepository
 import com.example.vehiclemanager.core.domain.Vehicle
 import com.example.vehiclemanager.core.domain.VehicleRepository
 import com.example.vehiclemanager.core.ui.navigation.FormDirtyStateHolder
@@ -234,6 +236,42 @@ class AddMaintenanceViewModelTest {
         assertEquals("higher_than_next", viewModel.uiState.value.errors.odometer)
     }
 
+        @Test
+    fun savingServiceUpdatesMatchingReminder() = runTest {
+        val current = vehicle(10_000)
+        val schedule = MaintenanceSchedule(
+            id = 5,
+            vehicleId = 1,
+            serviceTitle = "Brake service",
+            intervalKm = 5_000,
+            intervalMonths = null,
+            lastPerformedKm = 9_000,
+            lastPerformedDateMs = 50,
+        )
+        val scheduleRepo = FakeMaintenanceScheduleRepository(listOf(schedule))
+        val recordRepository = FakeMaintenanceRepository()
+        val viewModel = AddMaintenanceViewModel(
+            activeVehicleRepository = FakeActiveVehicleRepository(current),
+            maintenanceRecordRepository = recordRepository,
+            vehicleRepository = FakeVehicleRepository(mutableListOf()),
+            formDirtyStateHolder = FormDirtyStateHolder(),
+            navigationGuard = navigationGuard,
+            maintenanceScheduleRepository = scheduleRepo,
+            savedStateHandle = SavedStateHandle(mapOf("recordId" to null)),
+        )
+        advanceUntilIdle()
+
+        viewModel.updateTitle("Brake service")
+        viewModel.updateCost("250.00")
+        viewModel.updateOdometer("10500")
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(1, scheduleRepo.updated.size)
+        assertEquals(10_500L, scheduleRepo.updated.single().lastPerformedKm)
+        assertEquals(recordRepository.inserted?.timestampMs, scheduleRepo.updated.single().lastPerformedDateMs)
+    }
+
     private fun vehicle(odometerKm: Long) = Vehicle(
         id = 1,
         name = "Test vehicle",
@@ -288,7 +326,24 @@ class AddMaintenanceViewModelTest {
             performedBy = null,
         )
 
-    private class FakeVehicleRepository(
+        private class FakeMaintenanceScheduleRepository(
+        initial: List<MaintenanceSchedule> = emptyList(),
+    ) : MaintenanceScheduleRepository {
+        val schedules = MutableStateFlow(initial)
+        val updated = mutableListOf<MaintenanceSchedule>()
+        override fun observeSchedules(vehicleId: Long): Flow<List<MaintenanceSchedule>> = schedules
+        override fun observeSchedulesForActiveVehicle(): Flow<List<MaintenanceSchedule>> = schedules
+        override fun observeAllSchedules(): Flow<List<MaintenanceSchedule>> = schedules
+        override suspend fun getSchedule(id: Long): MaintenanceSchedule? = schedules.value.firstOrNull { it.id == id }
+        override suspend fun insertSchedule(schedule: MaintenanceSchedule): Long = 1L
+        override suspend fun updateSchedule(schedule: MaintenanceSchedule) {
+            updated += schedule
+            schedules.value = schedules.value.map { if (it.id == schedule.id) schedule else it }
+        }
+        override suspend fun deleteSchedule(schedule: MaintenanceSchedule) = Unit
+    }
+
+    private class FakeVehicleRepository(
         private val updatedVehicles: MutableList<Vehicle>,
         private val existingVehicle: Vehicle? = null,
     ) : VehicleRepository {
