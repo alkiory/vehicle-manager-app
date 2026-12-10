@@ -152,3 +152,24 @@ tasks.register("bumpVersion") {
         println("Version bumped: $oldName ($oldCode) -> $newName ($newCode)")
     }
 }
+
+// Creates and pushes a git tag for the current version, triggering the GitHub Actions release workflow.
+tasks.register("releaseTag") {
+    group = "release"
+    description = "Tags the current commit with version.properties versionName and pushes it to origin"
+    doLast {
+        val props = Properties()
+        rootProject.file("version.properties").inputStream().use { props.load(it) }
+        val tagName = props.getProperty("versionName")
+        exec {
+            workingDir = rootProject.projectDir
+            commandLine("git", "tag", "-a", tagName, "-m", "Release $tagName")
+            isIgnoreExitValue = true
+        }
+        exec {
+            workingDir = rootProject.projectDir
+            commandLine("git", "push", "origin", tagName)
+        }
+        println("Tagged and pushed $tagName. GitHub Actions will create the release.")
+    }
+}
