@@ -131,8 +131,9 @@ tasks.register("bumpVersion") {
         val oldCode = props.getProperty("versionCode").toInt()
         val oldName = props.getProperty("versionName")
         val newCode = oldCode + 1
-        val newName = if (project.hasProperty("version")) {
-            project.property("version").toString()
+        val userVersion = project.findProperty("version")?.toString()
+        val newName = if (userVersion != null && userVersion != "unspecified") {
+            userVersion
         } else {
             val bumpType = (project.findProperty("bump") ?: "patch").toString()
             val parts = oldName.split(".")
